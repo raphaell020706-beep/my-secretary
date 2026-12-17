@@ -1,5 +1,5 @@
 // 나의 비서실 — 오프라인에서도 열리도록 앱 파일을 보관하는 서비스 워커
-const APP = 'secretary-app-v2';
+const APP = 'secretary-app-v3';
 const FONTS = 'secretary-fonts';
 const SHELL = [
   './',
@@ -12,7 +12,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(APP).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(APP).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -31,8 +31,9 @@ self.addEventListener('fetch', (event) => {
   // 앱 화면: 새 버전을 먼저 받고, 인터넷이 없으면 보관본으로 열기
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')) {
+      // 브라우저에 남은 옛 화면 말고 항상 서버에 새 버전이 있는지 확인
       event.respondWith(
-        fetch(req)
+        fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))
           .then((res) => {
             // 로그인에서 돌아온 주소(?code=...)는 보관하지 않음
             if (!url.search && res.ok) {

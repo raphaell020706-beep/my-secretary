@@ -593,6 +593,7 @@ function render(){rHead();rScene();rSay();rStats();rBrief();rToday();rTodo();rSc
 let raf=0;const paint=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 
 /* ---------- data ---------- */
+const APP_VERSION='2026.12.17-3';
 const KEY='secretary-data-v1',BKEY='secretary-brief-v1';
 function localDB(){
   let docs=new Map(),ok=true,fresh=false;
@@ -831,13 +832,14 @@ function openForm(k,it,pre){
 let geo=null;
 function openSettings(){
   const s=setv(),cur=placeLoc().name,custom=num(s.lat)!==null&&num(s.lon)!==null,opts=(custom?[[cur]]:[]).concat(PLACES);geo=null;
-  sheet(`<h2>비서실 설정</h2><p class="sub">내용은 이 기기에만 저장돼요. 앱을 지우면 함께 지워지니 가끔 백업해 두세요.</p><form id="sf"><div class="field"><label for="f1">이름 <small>제목과 인사에 써요</small></label><input id="f1" class="inp" maxlength="12" autocomplete="off" placeholder="예: 민지" value="${esc(s.name)}"></div><div class="field"><label for="f2">날씨 지역</label><div class="loc"><select id="f2" class="inp">${opts.map(p=>`<option${p[0]===cur?' selected':''}>${esc(p[0])}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="fgeo">${ic('pin',18)}내 위치</button></div></div><div class="field"><span class="lb">주간 헬스 목표</span><div class="seg" data-one id="f3">${[1,2,3,4,5,6,7].map(n=>`<button type="button" data-val="${n}" aria-pressed="${n===goal()}">${n}회</button>`).join('')}</div></div><div class="field"><span class="lb">Outlook 일정 <small>회사 계정</small></span><div class="olf">${OL.tok?`<p class="olst">연결됨 · <b>${esc(OL.tok.user||OL.tok.name||'Outlook')}</b></p>`:''}<input id="fcid" class="inp" placeholder="애플리케이션(클라이언트) ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="애플리케이션(클라이언트) ID" value="${esc(str(s.olClient))}"><input id="ftid" class="inp" placeholder="디렉터리(테넌트) ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="디렉터리(테넌트) ID" value="${esc(str(s.olTenant))}"><div class="backup"><button type="button" class="btn ghost sm" id="fol">${OL.tok?'다시 연결':'Outlook 연결'}</button><button type="button" class="btn ghost sm" id="foff"${OL.tok?'':' disabled'}>연결 끊기</button></div></div></div><div class="field"><span class="lb">백업 <small>파일로 저장하거나 불러와요</small></span><div class="backup"><button type="button" class="btn ghost sm" id="fexp">내보내기</button><button type="button" class="btn ghost sm" id="fimp">가져오기</button></div></div>${acts(false)}</form>`,()=>{
+  sheet(`<h2>비서실 설정</h2><p class="sub">내용은 이 기기에만 저장돼요. 앱을 지우면 함께 지워지니 가끔 백업해 두세요.</p><form id="sf"><div class="field"><label for="f1">이름 <small>제목과 인사에 써요</small></label><input id="f1" class="inp" maxlength="12" autocomplete="off" placeholder="예: 민지" value="${esc(s.name)}"></div><div class="field"><label for="f2">날씨 지역</label><div class="loc"><select id="f2" class="inp">${opts.map(p=>`<option${p[0]===cur?' selected':''}>${esc(p[0])}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="fgeo">${ic('pin',18)}내 위치</button></div></div><div class="field"><span class="lb">주간 헬스 목표</span><div class="seg" data-one id="f3">${[1,2,3,4,5,6,7].map(n=>`<button type="button" data-val="${n}" aria-pressed="${n===goal()}">${n}회</button>`).join('')}</div></div><div class="field"><span class="lb">Outlook 일정 <small>회사 계정</small></span><div class="olf">${OL.tok?`<p class="olst">연결됨 · <b>${esc(OL.tok.user||OL.tok.name||'Outlook')}</b></p>`:''}<input id="fcid" class="inp" placeholder="애플리케이션(클라이언트) ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="애플리케이션(클라이언트) ID" value="${esc(str(s.olClient))}"><input id="ftid" class="inp" placeholder="디렉터리(테넌트) ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="디렉터리(테넌트) ID" value="${esc(str(s.olTenant))}"><div class="backup"><button type="button" class="btn ghost sm" id="fol">${OL.tok?'다시 연결':'Outlook 연결'}</button><button type="button" class="btn ghost sm" id="foff"${OL.tok?'':' disabled'}>연결 끊기</button></div></div></div><div class="field"><span class="lb">백업 <small>파일로 저장하거나 불러와요</small></span><div class="backup"><button type="button" class="btn ghost sm" id="fexp">내보내기</button><button type="button" class="btn ghost sm" id="fimp">가져오기</button></div></div><div class="olbar" style="padding-top:6px"><span>앱 버전 ${APP_VERSION}</span><button type="button" class="btn sm ghost" id="fupd">새 버전 확인</button></div>${acts(false)}</form>`,()=>{
     const pick=val('f2'),data=Object.assign(clean(S.settings||{}),{name:val('f1').trim(),place:pick,goal:+segv('f3')||3,olClient:val('fcid').trim(),olTenant:val('ftid').trim()});
     let la=null,lo=null;if(geo&&pick==='내 위치'){la=geo.lat;lo=geo.lon}else if(custom&&pick===cur){la=num(s.lat);lo=num(s.lon)}
     if(la!==null){data.lat=la;data.lon=lo}else{delete data.lat;delete data.lon}
     put('settings','main',data).then(()=>fetchBrief(true));closeSheet();toast('설정을 저장했어요')},w=>{
     $('#fgeo',w).onclick=()=>{if(!navigator.geolocation){toast('이 기기에서는 위치를 쓸 수 없어요');return}toast('위치를 확인하는 중이에요…');navigator.geolocation.getCurrentPosition(p=>{geo={lat:Math.round(p.coords.latitude*1e4)/1e4,lon:Math.round(p.coords.longitude*1e4)/1e4};const sel=$('#f2');if(!sel)return;if(![...sel.options].some(o=>o.value==='내 위치'))sel.insertAdjacentHTML('afterbegin','<option>내 위치</option>');sel.value='내 위치';toast('내 위치를 찾았어요. 저장을 눌러 주세요')},()=>toast('위치를 못 가져왔어요. 지역을 직접 골라 주세요'),{timeout:10000,maximumAge:600000})};
     $('#fexp',w).onclick=exportData;$('#fimp',w).onclick=()=>$('#importFile').click();
+    $('#fupd',w).onclick=()=>{toast('새 버전을 확인하는 중이에요…');const go=()=>location.reload();if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}).then(()=>setTimeout(go,800));else go()};
     $('#fol',w).onclick=async()=>{const cid=val('fcid').trim(),tid=val('ftid').trim();if(!GUID.test(cid)){toast('애플리케이션(클라이언트) ID를 정확히 넣어 주세요');return}if(tid&&!GUID.test(tid)&&!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(tid)){toast('디렉터리(테넌트) ID를 확인해 주세요');return}
       await put('settings','main',Object.assign(clean(S.settings||{}),{olClient:cid,olTenant:tid}));OL.err='';olLogin(false)};
     $('#foff',w).onclick=()=>{OL.tok=null;OL.cache=null;OL.err='';OL.need='';lsSet(OKEY+'-tok',null);lsSet(OKEY+'-cache',null);closeSheet();paint();toast('Outlook 연결을 끊었어요')}});
@@ -867,7 +869,11 @@ function tick(){const d=new Date();if(d.getMinutes()===lastMin)return;lastMin=d.
 setInterval(tick,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();fetchBrief(false);olSync(false)}});
 $('#importFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result);r.onerror=()=>toast('파일을 열지 못했어요');r.readAsText(f)});
 route();render();boot();
-if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&window.isSecureContext){
+  const had=!!navigator.serviceWorker.controller;let done=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done||!$('#sheet').hidden)return;done=true;location.reload()});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
+}
 }
 </script>
 </body>
