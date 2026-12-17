@@ -1,5 +1,5 @@
 // 나의 비서실 — 오프라인에서도 열리도록 앱 파일을 보관하는 서비스 워커
-const APP = 'secretary-app-v1';
+const APP = 'secretary-app-v2';
 const FONTS = 'secretary-fonts';
 const SHELL = [
   './',
@@ -34,11 +34,14 @@ self.addEventListener('fetch', (event) => {
       event.respondWith(
         fetch(req)
           .then((res) => {
-            const copy = res.clone();
-            caches.open(APP).then((c) => c.put(req, copy));
+            // 로그인에서 돌아온 주소(?code=...)는 보관하지 않음
+            if (!url.search && res.ok) {
+              const copy = res.clone();
+              caches.open(APP).then((c) => c.put(req, copy));
+            }
             return res;
           })
-          .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+          .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html')))
       );
       return;
     }

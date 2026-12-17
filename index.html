@@ -44,6 +44,14 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .bh .ib.spin svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .foot a{color:inherit}
+a.btn{text-decoration:none}
+.olbar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);padding:2px 0 8px}
+.olbar .btn{min-height:36px;flex:none}
+.olbar .ib{width:36px;height:36px;border-radius:12px}
+.olst{font-size:14px;margin:0 0 2px}
+.olst b{color:var(--blu)}
+.olf{display:grid;gap:8px}
+.tag.ol{background:transparent;color:var(--blu);box-shadow:inset 0 0 0 1.5px var(--blu)}
 .backup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .loc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .top{display:flex;align-items:center;gap:12px;padding:16px 0 12px}
@@ -251,6 +259,7 @@ details.past summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 
     <section id="v-schedule" class="view narrow" hidden>
       <div class="vh"><h2>일정</h2><button class="btn sm go" type="button" data-add="events" id="addEv"></button></div>
+      <div id="olSched"></div>
       <div class="week" id="week"></div>
       <div class="list" id="schedList"></div>
       <details class="past" id="pastWrap"><summary>지난 일정 보기</summary><div class="list" id="pastList"></div></details>
@@ -325,7 +334,7 @@ refresh:'M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2'
 };
 const ic=(n,s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]||''}"/></svg>`;
 const FACE=`<svg viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="#f6e6d3"/><circle cx="16.5" cy="21" r="8" fill="#c98d57"/><circle cx="43.5" cy="21" r="8" fill="#c98d57"/><circle cx="16.5" cy="21" r="4.2" fill="#e9b78c"/><circle cx="43.5" cy="21" r="4.2" fill="#e9b78c"/><circle cx="30" cy="36" r="20" fill="#c98d57"/><ellipse cx="30" cy="43" rx="10" ry="7.5" fill="#f4dfc6"/><ellipse cx="30" cy="39.4" rx="3.6" ry="2.6" fill="#2b221c"/><circle cx="22" cy="33" r="2.8" fill="#2b221c"/><circle cx="38" cy="33" r="2.8" fill="#2b221c"/><circle cx="22.9" cy="32" r=".95" fill="#fff"/><circle cx="38.9" cy="32" r=".95" fill="#fff"/><ellipse cx="16.8" cy="41" rx="3.8" ry="2.2" fill="#ff9c8a" opacity=".55"/><ellipse cx="43.2" cy="41" rx="3.8" ry="2.2" fill="#ff9c8a" opacity=".55"/><path d="M26.6 44.2q3.4 2.6 3.4-.6q0 3.2 3.4.6" fill="none" stroke="#2b221c" stroke-width="1.3" stroke-linecap="round"/><path d="M10 36C10 7 50 7 50 36" fill="none" stroke="#2f2a26" stroke-width="3.2" stroke-linecap="round"/><rect x="6" y="30" width="7.5" height="12" rx="3" fill="#2f2a26"/><rect x="46.5" y="30" width="7.5" height="12" rx="3" fill="#2f2a26"/></svg>`;
-const CAT={personal:['개인','oak'],work:['업무','blu']};
+const CAT={personal:['개인','oak'],work:['업무','blu'],outlook:['Outlook','ol']};
 const KINDS=['웨이트','유산소','러닝','요가','수영','기타'];
 const PLACES=[['서울',37.5665,126.978],['서울 중구',37.5636,126.9976],['서울 종로구',37.5735,126.979],['서울 강남구',37.5172,127.0473],['서울 서초구',37.4837,127.0324],['서울 송파구',37.5145,127.1059],['서울 마포구',37.5663,126.9019],['서울 영등포구',37.5264,126.8962],['서울 용산구',37.5324,126.99],['서울 성동구',37.5634,127.0369],['서울 관악구',37.4784,126.9516],['서울 노원구',37.6542,127.0568],['서울 강서구',37.5509,126.8495],['인천',37.4563,126.7052],['수원',37.2636,127.0286],['성남 분당',37.3826,127.1189],['고양 일산',37.6584,126.832],['용인',37.2411,127.1776],['부산',35.1796,129.0756],['대구',35.8714,128.6014],['대전',36.3504,127.3845],['광주',35.1595,126.8526],['울산',35.5384,129.3114],['세종',36.48,127.289],['청주',36.6424,127.489],['전주',35.8242,127.148],['창원',35.228,128.6811],['포항',36.019,129.3435],['강릉',37.7519,128.8761],['춘천',37.8813,127.7298],['제주',33.4996,126.5312]];
 const GRADE={1:'좋음',2:'보통',3:'나쁨',4:'매우 나쁨'};
@@ -368,7 +377,7 @@ function speech(){
   if(S.mode==='loading')return '비서실 문을 여는 중이에요…';
   const h=new Date().getHours(),nm=str(setv().name).trim(),t=today();
   const hi=h<5?'늦은 밤이에요':h<11?'좋은 아침이에요':h<17?'좋은 오후예요':h<22?'오늘도 수고 많았어요':'늦은 밤이에요';
-  const evLeft=EV().filter(e=>e.date===t&&(!okTime(e.time)||okTime(e.time)>=nowHM())).length;
+  const evLeft=ALLEV().filter(e=>e.date===t&&(!okTime(e.time)||okTime(e.time)>=nowHM())).length;
   const due=S.todos.filter(x=>!x.done&&(!x.due||x.due<=t)).length;
   let s=(nm?nm+'님, ':'')+hi+'. ';
   s+=evLeft||due?`오늘 남은 일정 ${evLeft}개, 챙길 일 ${due}개예요.`:'오늘은 남은 일정도 챙길 일도 없어요. 푹 쉬어요.';
@@ -505,7 +514,7 @@ function rHead(){
 function rSay(){$('#sayTxt').textContent=speech()}
 function rStats(){
   const t=today(),p=pinned();
-  const it=[['schedule','cal','blu',EV().filter(e=>e.date===t).length,'오늘 일정'],['todo','list','oak',S.todos.filter(x=>!x.done).length,'챙기는 중'],['dday','flag','tom',p?dd(diff(p.date)):'–',p?str(p.title):'디데이'],['gym','bell','ink',gymWeek()+'회','이번 주 헬스']];
+  const it=[['schedule','cal','blu',ALLEV().filter(e=>e.date===t).length,'오늘 일정'],['todo','list','oak',S.todos.filter(x=>!x.done).length,'챙기는 중'],['dday','flag','tom',p?dd(diff(p.date)):'–',p?str(p.title):'디데이'],['gym','bell','ink',gymWeek()+'회','이번 주 헬스']];
   $('#stats').innerHTML=it.map(([v,i,c,val,lab])=>`<button class="stat" type="button" data-go="${v}"><span class="sic ${c}">${ic(i,20)}</span><b>${esc(val)}</b><span class="lab">${esc(lab)}</span></button>`).join('');
 }
 function rBrief(){
@@ -524,13 +533,13 @@ ${o?`<div class="outfit"><span class="oic">${ic('shirt',22)}</span><div><b>오�
 ${fresh?'':`<p class="stale">${S.wxErr?'오늘 날씨를 받아오지 못했어요. 인터넷 연결을 확인해 주세요.':'오늘 날씨를 받아오는 중이에요…'}</p>`}
 <p class="foot">${esc(fmtUp(b.updatedAt))} 기준${S.wxErr&&fresh?' · 새로 고치지 못했어요':''} · 날씨 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>`;
 }
-function evRow(e){const c=CAT[e.cat]||CAT.personal,tm=okTime(e.time);return `<button class="ev" type="button" data-edit="events" data-id="${esc(e.id)}"><span class="tm">${tm?esc(tm):'<small>종일</small>'}</span><span class="et"><b>${esc(e.title)}</b>${str(e.place)?`<small>${ic('pin',14)}${esc(e.place)}</small>`:''}</span><span class="tag ${c[1]}">${c[0]}</span></button>`}
+function evRow(e){const c=CAT[e.cat]||CAT.personal,tm=okTime(e.time),en=okTime(e.end),pl=str(e.place),sub=(en?esc('~'+en):'')+(en&&pl?'<span aria-hidden="true">·</span>':'')+(pl?ic('pin',14)+esc(pl):'');return `<button class="ev" type="button" data-edit="events" data-id="${esc(e.id)}"><span class="tm">${tm?esc(tm):'<small>종일</small>'}</span><span class="et"><b>${esc(e.title)}</b>${sub?`<small>${sub}</small>`:''}</span><span class="tag ${c[1]}">${c[0]}</span></button>`}
 function tdRow(x){const r=x.done?'':(x.due&&parse(x.due)?rel(x.due):''),late=!x.done&&x.due&&diff(x.due)<0;return `<div class="td${x.done?' done':''}"><button class="ck" type="button" role="checkbox" aria-checked="${!!x.done}" aria-label="${esc(x.text)} 완료 표시" data-tog="${esc(x.id)}"><i>${ic('check',16)}</i></button><button class="tt" type="button" data-edit="todos" data-id="${esc(x.id)}">${esc(x.text)}</button>${r?`<span class="due${late?' late':''}">${esc(r)}</span>`:''}</div>`}
 function rToday(){
-  const t=today(),ev=EV().filter(e=>e.date===t).sort(byDT);
-  let h=`<div class="ch"><h2>오늘 일정</h2><a class="more" href="#schedule">전체 보기</a></div>`;
+  const t=today(),ev=ALLEV().filter(e=>e.date===t).sort(byDT);
+  let h=`<div class="ch"><h2>오늘 일정</h2><a class="more" href="#schedule">전체 보기</a></div>`+olBar();
   if(ev.length)h+=ev.map(evRow).join('');
-  else{const nx=EV().filter(e=>e.date>t).sort(byDT)[0];h+=`<p class="empty">오늘은 일정이 없어요.${nx?`<br>다음 일정 · <b>${esc(md(nx.date))}${okTime(nx.time)?' '+esc(nx.time):''} ${esc(nx.title)}</b>`:''}</p><button class="btn sm ghost" type="button" data-add="events">${ic('plus',18)}일정 추가</button>`}
+  else{const nx=ALLEV().filter(e=>e.date>t).sort(byDT)[0];h+=`<p class="empty">오늘은 일정이 없어요.${nx?`<br>다음 일정 · <b>${esc(md(nx.date))}${okTime(nx.time)?' '+esc(nx.time):''} ${esc(nx.title)}</b>`:''}</p><button class="btn sm ghost" type="button" data-add="events">${ic('plus',18)}일정 추가</button>`}
   $('#todaySched').innerHTML=h;
   const td=S.todos.filter(x=>!x.done&&(!x.due||!parse(x.due)||x.due<=t)).sort(todoSort).slice(0,6);
   $('#todayTodo').innerHTML=td.length?td.map(tdRow).join(''):`<p class="empty">${S.mode==='loading'?'불러오는 중이에요…':'오늘 챙길 일을 모두 끝냈어요. 홀가분하네요!'}</p>`;
@@ -550,7 +559,7 @@ function rTodo(){
   $('#todoList').innerHTML=h;
 }
 function rSched(){
-  const t=today(),ev=EV();let w='';
+  const t=today(),ev=ALLEV();let w='';$('#olSched').innerHTML=olBar();
   for(let i=0;i<7;i++){const d=addD(t,i),dt=parse(d),n=ev.filter(e=>e.date===d).length;w+=`<button class="wd${i===0?' on':''}" type="button" data-day="${d}" aria-label="${esc(md(d))} 일정 ${n}개"><span>${i===0?'오늘':WD[dt.getDay()]}</span><b>${dt.getDate()}</b><i>${n?'•'.repeat(Math.min(n,3)):''}</i></button>`}
   $('#week').innerHTML=w;
   const up=ev.filter(e=>e.date>=t).sort(byDT);let h='',cur='';
@@ -639,11 +648,11 @@ function importText(txt){
   sheet(`<h2>백업 가져오기</h2><p class="sub" style="font-size:15px">백업에 든 ${n}개 항목으로 지금 내용을 바꿀까요? 지금 있는 할 일·일정·기록은 이 백업으로 바뀌어요.</p><div class="acts"><button type="button" class="btn ghost" data-close>취소</button><button type="button" class="btn go" id="okImp">가져오기</button></div>`,null,w=>{$('#okImp',w).onclick=()=>{const before=DB.dump();DB.replace(ok);closeSheet();toast('백업을 가져왔어요',()=>DB.replace(before));fetchBrief(true)}});
 }
 function listen(){
-  const timer=setTimeout(()=>{if(S.synced.size<6){S.slow=true;paint()}},10000);
-  const done=k=>{S.synced.add(k);if(S.synced.size>=6){clearTimeout(timer);S.slow=false}};
+  const timer=setTimeout(()=>{if(S.synced.size<5){S.slow=true;paint()}},10000);
+  const done=k=>{S.synced.add(k);if(S.synced.size>=5){clearTimeout(timer);S.slow=false}};
   const fail=(k,e)=>{done(k);const c=e&&e.code;if(['revoked','not_granted','capability_disabled','capability_removed','invalid_argument'].includes(c))S.ro=true;paint()};
   ['todos','events','ddays','gym'].forEach(k=>{try{DB.collection(k).onSnapshot(q=>{S[k]=q.docs.filter(d=>d.exists!==false).map(d=>Object.assign({},d.data(),{id:d.id}));if(!q.metadata||!q.metadata.fromCache)done(k);paint()},e=>fail(k,e))}catch(e){fail(k,e)}});
-  [['settings','settings/main'],['briefing','briefing/today']].forEach(([k,p])=>{try{DB.doc(p).onSnapshot(d=>{S[k]=d.exists?Object.assign({},d.data()):(k==='settings'?{}:null);if(!d.metadata||!d.metadata.fromCache)done(k);paint()},e=>fail(k,e))}catch(e){fail(k,e)}});
+  [['settings','settings/main']].forEach(([k,p])=>{try{DB.doc(p).onSnapshot(d=>{S[k]=d.exists?Object.assign({},d.data()):(k==='settings'?{}:null);if(!d.metadata||!d.metadata.fromCache)done(k);paint()},e=>fail(k,e))}catch(e){fail(k,e)}});
 }
 const Q={};
 function enq(path,fn){
@@ -656,11 +665,113 @@ function werr(e){const c=e&&e.code;if(['invalid_argument','not_granted','revoked
 const put=(c,id,data)=>enq(c+'/'+id,()=>DB.doc(c+'/'+id).set(data));
 const del=(c,id)=>enq(c+'/'+id,()=>DB.doc(c+'/'+id).delete());
 function newId(c){try{return DB.collection(c).doc().id}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}}
+/* ---------- Outlook 일정 (회사 계정, Microsoft Graph) ---------- */
+const OKEY='secretary-outlook-v1',GUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,SCOPE='openid profile offline_access Calendars.Read';
+const OL={tok:null,cache:null,busy:false,err:'',need:'',hash:''};
+const olCfg=()=>{const s=setv();return{cid:str(s.olClient).trim(),tid:str(s.olTenant).trim()||'organizations'}};
+const AUTH=t=>`https://login.microsoftonline.com/${encodeURIComponent(t)}/oauth2/v2.0`;
+const redir=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const rand=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return b64u(a)};
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const lsSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const fmtTs=v=>{const n=num(v);if(!n)return '';const d=new Date(n);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+function olLoad(){OL.tok=lsGet(OKEY+'-tok');OL.cache=lsGet(OKEY+'-cache')}
+function olClaims(t){try{const b=atob(str(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'));return JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))}catch(e){return{}}}
+function olSave(j,prev){const c=j.id_token?olClaims(j.id_token):{};OL.tok={at:str(j.access_token),exp:Date.now()+Math.max(60,(num(j.expires_in)||3600)-120)*1000,rt:str(j.refresh_token)||(prev&&prev.rt)||'',name:str(c.name)||(prev&&prev.name)||'',user:str(c.preferred_username)||(prev&&prev.user)||''};lsSet(OKEY+'-tok',OL.tok);OL.need='';OL.err=''}
+async function olLogin(silent){
+  const {cid,tid}=olCfg();if(!GUID.test(cid)){toast('설정에서 애플리케이션(클라이언트) ID를 먼저 넣어 주세요');openSettings();return}
+  if(!(window.crypto&&crypto.subtle)){toast('이 브라우저에서는 Outlook을 연결할 수 없어요');return}
+  const v=rand(48),c=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),state=rand(16);
+  lsSet(OKEY+'-pkce',{v,state,silent:!!silent,hash:location.hash,ts:Date.now()});
+  const p=new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:redir(),response_mode:'query',scope:SCOPE,state,code_challenge:c,code_challenge_method:'S256'});
+  if(silent){p.set('prompt','none');if(OL.tok&&OL.tok.user)p.set('login_hint',OL.tok.user)}else p.set('prompt','select_account');
+  location.assign(`${AUTH(tid)}/authorize?${p}`);
+}
+async function olFinish(q){
+  const st=lsGet(OKEY+'-pkce');lsSet(OKEY+'-pkce',null);
+  if(!st||q.get('state')!==st.state||Date.now()-(num(st.ts)||0)>20*60e3){OL.err='login';return}
+  OL.hash=str(st.hash);
+  const e=q.get('error');
+  if(e){const d=str(q.get('error_description'));
+    if(st.silent&&/interaction_required|login_required|consent_required/.test(e)){OL.need='interactive';return}
+    OL.err=/AADSTS9009[45]|AADSTS65001|admin/i.test(d)?'admin':'login';return}
+  const {cid,tid}=olCfg();
+  try{
+    const r=await fetch(`${AUTH(tid)}/token`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cid,grant_type:'authorization_code',code:str(q.get('code')),redirect_uri:redir(),code_verifier:str(st.v),scope:SCOPE})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.access_token){OL.err=/AADSTS9002326/.test(str(j.error_description))?'spa':/AADSTS65001|AADSTS9009[45]/.test(str(j.error_description))?'admin':'login';return}
+    olSave(j,null);toast('Outlook을 연결했어요');
+  }catch(x){OL.err='net'}
+}
+async function olToken(){
+  const t=OL.tok;if(!t)return null;if(t.at&&num(t.exp)>Date.now())return t.at;
+  if(!t.rt){OL.need=OL.need||'silent';return null}
+  const {cid,tid}=olCfg();
+  const r=await fetch(`${AUTH(tid)}/token`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:cid,grant_type:'refresh_token',refresh_token:t.rt,scope:SCOPE})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token){if(r.status===400||r.status===401){OL.need='silent';OL.tok=Object.assign({},t,{at:'',exp:0,rt:''});lsSet(OKEY+'-tok',OL.tok);return null}throw new Error('token')}
+  olSave(j,t);return OL.tok.at;
+}
+const olTZ=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone==='Asia/Seoul'?'Korea Standard Time':'UTC'}catch(e){return 'UTC'}};
+function olMap(list,tz){
+  const out=[],loc=v=>tz==='UTC'?new Date(v.slice(0,19)+'Z'):new Date(+v.slice(0,4),+v.slice(5,7)-1,+v.slice(8,10),+v.slice(11,13)||0,+v.slice(14,16)||0);
+  (Array.isArray(list)?list:[]).forEach(x=>{
+    if(!x||x.isCancelled)return;const sd=str(x.start&&x.start.dateTime),ed=str(x.end&&x.end.dateTime);if(!/^\d{4}-\d{2}-\d{2}/.test(sd))return;
+    const base={title:str(x.subject)||'(제목 없음)',place:str(x.location&&x.location.displayName),cat:'outlook',ro:true,link:/^https:\/\//.test(str(x.webLink))?str(x.webLink):''},key=str(x.id).slice(-40);
+    if(x.isAllDay){let d=sd.slice(0,10),i=0;const end=/^\d{4}-\d{2}-\d{2}/.test(ed)?ed.slice(0,10):d;do{out.push(Object.assign({id:'ol:'+key+':'+d,date:d,time:'',end:''},base));d=addD(d,1);i++}while(d<end&&i<31)}
+    else{const a=loc(sd),b=loc(ed||sd);if(isNaN(a))return;out.push(Object.assign({id:'ol:'+key,date:ymd(a),time:pad(a.getHours())+':'+pad(a.getMinutes()),end:!isNaN(b)&&ymd(b)===ymd(a)?pad(b.getHours())+':'+pad(b.getMinutes()):''},base))}
+  });
+  return out;
+}
+async function olSync(force){
+  if(!OL.tok||OL.busy)return;
+  if(!force&&OL.cache&&Date.now()-(num(OL.cache.ts)||0)<10*60e3)return;
+  OL.busy=true;if(OL.err==='sync')OL.err='';paint();
+  try{
+    let at=await olToken();
+    if(at){
+      const s=parse(today()),e=new Date(s);e.setDate(e.getDate()+15);const tz=olTZ();
+      const url=`https://graph.microsoft.com/v1.0/me/calendarView?startDateTime=${encodeURIComponent(s.toISOString())}&endDateTime=${encodeURIComponent(e.toISOString())}&$select=id,subject,start,end,location,isAllDay,isCancelled,webLink&$orderby=start/dateTime&$top=250`;
+      const get=tk=>fetch(url,{headers:{Authorization:'Bearer '+tk,Prefer:`outlook.timezone="${tz}"`}});
+      let r=await get(at);
+      if(r.status===401){OL.tok.exp=0;at=await olToken();if(at)r=await get(at)}
+      if(at){if(!r.ok)throw new Error('graph '+r.status);const j=await r.json();OL.cache={ts:Date.now(),events:olMap(j.value,tz)};lsSet(OKEY+'-cache',OL.cache);OL.err=''}
+    }
+  }catch(x){OL.err='sync'}
+  OL.busy=false;paint();
+}
+const OLEV=()=>OL.tok&&OL.cache&&Array.isArray(OL.cache.events)?OL.cache.events.filter(e=>parse(e.date)):[];
+const ALLEV=()=>EV().concat(OLEV());
+function olBar(){
+  if(!OL.tok&&!OL.err)return '';
+  const M={admin:'회사에서 관리자 승인이 필요하대요. IT 담당자에게 “비서실” 앱 승인을 부탁해 주세요.',spa:'앱 등록의 리디렉션 URI가 SPA(단일 페이지 애플리케이션)로 등록됐는지 확인해 주세요.',login:'Outlook 로그인을 마치지 못했어요.',net:'인터넷 연결 때문에 Outlook 로그인을 마치지 못했어요.',sync:'Outlook 일정을 받아오지 못했어요.'};
+  let msg,btn='';
+  if(OL.err&&M[OL.err]){msg=M[OL.err];if(OL.err==='sync')btn=`<button class="btn sm ghost" type="button" data-act="ol">다시 시도</button>`;else if(OL.err==='login'||OL.err==='net')btn=`<button class="btn sm ghost" type="button" data-act="ollogin">다시 연결</button>`}
+  else if(OL.need){msg='Outlook 연결이 끝났어요. 다시 이으면 일정을 새로 받아와요.';btn=`<button class="btn sm ghost" type="button" data-act="olre">다시 연결</button>`}
+  else{msg=OL.busy?'Outlook 일정 받는 중…':`Outlook · ${fmtTs(OL.cache&&OL.cache.ts)||'아직 안 받음'} 기준`;btn=`<button class="ib${OL.busy?' spin':''}" type="button" data-act="ol" aria-label="Outlook 일정 새로고침">${ic('refresh',18)}</button>`}
+  return `<div class="olbar"><span>${esc(msg)}</span>${btn}</div>`;
+}
+function openOl(it){
+  sheet(`<h2>${esc(it.title)}</h2><p class="sub" style="font-size:16px;margin-top:6px">${esc(md(it.date))} · ${okTime(it.time)?esc(it.time)+(okTime(it.end)?' ~ '+esc(it.end):''):'종일'}${str(it.place)?' · '+esc(it.place):''}</p><p class="sub">Outlook에서 가져온 일정이라 여기서는 고칠 수 없어요. 바꾸려면 Outlook에서 고쳐 주세요.</p><div class="acts">${it.link?`<a class="btn ghost" href="${esc(it.link)}" target="_blank" rel="noopener">Outlook에서 열기</a>`:''}<button type="button" class="btn go" data-close>닫기</button></div>`);
+}
+async function olBoot(){
+  await new Promise(r=>setTimeout(r,5));
+  const q=new URLSearchParams(location.search);
+  if(q.has('code')||q.has('error')){
+    history.replaceState(null,'',location.pathname);
+    await olFinish(q);
+    if(OL.hash&&OL.hash!==location.hash)location.hash=OL.hash.slice(1);
+    paint();
+    if(OL.tok&&!OL.need)return olSync(true);
+  }
+  if(OL.tok)olSync(false);
+}
 function boot(){
   DB=localDB();S.mode=DB.ok?'device':'temp';
   if(DB.fresh)seedStarter();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
-  loadBrief();listen();paint();fetchBrief(false);
+  loadBrief();olLoad();listen();paint();fetchBrief(false);olBoot();
 }
 
 /* ---------- actions ---------- */
@@ -720,13 +831,16 @@ function openForm(k,it,pre){
 let geo=null;
 function openSettings(){
   const s=setv(),cur=placeLoc().name,custom=num(s.lat)!==null&&num(s.lon)!==null,opts=(custom?[[cur]]:[]).concat(PLACES);geo=null;
-  sheet(`<h2>비서실 설정</h2><p class="sub">내용은 이 기기에만 저장돼요. 앱을 지우면 함께 지워지니 가끔 백업해 두세요.</p><form id="sf"><div class="field"><label for="f1">이름 <small>제목과 인사에 써요</small></label><input id="f1" class="inp" maxlength="12" autocomplete="off" placeholder="예: 민지" value="${esc(s.name)}"></div><div class="field"><label for="f2">날씨 지역</label><div class="loc"><select id="f2" class="inp">${opts.map(p=>`<option${p[0]===cur?' selected':''}>${esc(p[0])}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="fgeo">${ic('pin',18)}내 위치</button></div></div><div class="field"><span class="lb">주간 헬스 목표</span><div class="seg" data-one id="f3">${[1,2,3,4,5,6,7].map(n=>`<button type="button" data-val="${n}" aria-pressed="${n===goal()}">${n}회</button>`).join('')}</div></div><div class="field"><span class="lb">백업 <small>파일로 저장하거나 불러와요</small></span><div class="backup"><button type="button" class="btn ghost sm" id="fexp">내보내기</button><button type="button" class="btn ghost sm" id="fimp">가져오기</button></div></div>${acts(false)}</form>`,()=>{
-    const pick=val('f2'),data=Object.assign(clean(S.settings||{}),{name:val('f1').trim(),place:pick,goal:+segv('f3')||3});
+  sheet(`<h2>비서실 설정</h2><p class="sub">내용은 이 기기에만 저장돼요. 앱을 지우면 함께 지워지니 가끔 백업해 두세요.</p><form id="sf"><div class="field"><label for="f1">이름 <small>제목과 인사에 써요</small></label><input id="f1" class="inp" maxlength="12" autocomplete="off" placeholder="예: 민지" value="${esc(s.name)}"></div><div class="field"><label for="f2">날씨 지역</label><div class="loc"><select id="f2" class="inp">${opts.map(p=>`<option${p[0]===cur?' selected':''}>${esc(p[0])}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="fgeo">${ic('pin',18)}내 위치</button></div></div><div class="field"><span class="lb">주간 헬스 목표</span><div class="seg" data-one id="f3">${[1,2,3,4,5,6,7].map(n=>`<button type="button" data-val="${n}" aria-pressed="${n===goal()}">${n}회</button>`).join('')}</div></div><div class="field"><span class="lb">Outlook 일정 <small>회사 계정</small></span><div class="olf">${OL.tok?`<p class="olst">연결됨 · <b>${esc(OL.tok.user||OL.tok.name||'Outlook')}</b></p>`:''}<input id="fcid" class="inp" placeholder="애플리케이션(클라이언트) ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="애플리케이션(클라이언트) ID" value="${esc(str(s.olClient))}"><input id="ftid" class="inp" placeholder="디렉터리(테넌트) ID" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="디렉터리(테넌트) ID" value="${esc(str(s.olTenant))}"><div class="backup"><button type="button" class="btn ghost sm" id="fol">${OL.tok?'다시 연결':'Outlook 연결'}</button><button type="button" class="btn ghost sm" id="foff"${OL.tok?'':' disabled'}>연결 끊기</button></div></div></div><div class="field"><span class="lb">백업 <small>파일로 저장하거나 불러와요</small></span><div class="backup"><button type="button" class="btn ghost sm" id="fexp">내보내기</button><button type="button" class="btn ghost sm" id="fimp">가져오기</button></div></div>${acts(false)}</form>`,()=>{
+    const pick=val('f2'),data=Object.assign(clean(S.settings||{}),{name:val('f1').trim(),place:pick,goal:+segv('f3')||3,olClient:val('fcid').trim(),olTenant:val('ftid').trim()});
     let la=null,lo=null;if(geo&&pick==='내 위치'){la=geo.lat;lo=geo.lon}else if(custom&&pick===cur){la=num(s.lat);lo=num(s.lon)}
     if(la!==null){data.lat=la;data.lon=lo}else{delete data.lat;delete data.lon}
     put('settings','main',data).then(()=>fetchBrief(true));closeSheet();toast('설정을 저장했어요')},w=>{
     $('#fgeo',w).onclick=()=>{if(!navigator.geolocation){toast('이 기기에서는 위치를 쓸 수 없어요');return}toast('위치를 확인하는 중이에요…');navigator.geolocation.getCurrentPosition(p=>{geo={lat:Math.round(p.coords.latitude*1e4)/1e4,lon:Math.round(p.coords.longitude*1e4)/1e4};const sel=$('#f2');if(!sel)return;if(![...sel.options].some(o=>o.value==='내 위치'))sel.insertAdjacentHTML('afterbegin','<option>내 위치</option>');sel.value='내 위치';toast('내 위치를 찾았어요. 저장을 눌러 주세요')},()=>toast('위치를 못 가져왔어요. 지역을 직접 골라 주세요'),{timeout:10000,maximumAge:600000})};
-    $('#fexp',w).onclick=exportData;$('#fimp',w).onclick=()=>$('#importFile').click()});
+    $('#fexp',w).onclick=exportData;$('#fimp',w).onclick=()=>$('#importFile').click();
+    $('#fol',w).onclick=async()=>{const cid=val('fcid').trim(),tid=val('ftid').trim();if(!GUID.test(cid)){toast('애플리케이션(클라이언트) ID를 정확히 넣어 주세요');return}if(tid&&!GUID.test(tid)&&!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(tid)){toast('디렉터리(테넌트) ID를 확인해 주세요');return}
+      await put('settings','main',Object.assign(clean(S.settings||{}),{olClient:cid,olTenant:tid}));OL.err='';olLogin(false)};
+    $('#foff',w).onclick=()=>{OL.tok=null;OL.cache=null;OL.err='';OL.need='';lsSet(OKEY+'-tok',null);lsSet(OKEY+'-cache',null);closeSheet();paint();toast('Outlook 연결을 끊었어요')}});
 }
 
 /* ---------- wiring ---------- */
@@ -736,7 +850,7 @@ $('#tabs').innerHTML=[['home','비서실','home'],['todo','할 일','list'],['sc
 $('#hots').innerHTML=HOTS.map(([v,l,i,p])=>{const q=P(...p);return `<button class="hot" type="button" data-go="${v}" style="left:${f2(q[0]/VW*100)}%;top:${f2(q[1]/VH*100)}%">${ic(i,15)}<span>${l}</span></button>`}).join('');
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.closest('#sheet'))return;const d=b.dataset;
-  if(d.act==='wx')fetchBrief(true);else if(d.go)go(d.go);else if(d.add)openForm(d.add,null);else if(d.edit){const it=(S[d.edit]||[]).find(x=>x.id===d.id);if(it)openForm(d.edit,it)}
+  if(d.act==='wx')fetchBrief(true);else if(d.act==='ol')olSync(true);else if(d.act==='olre')olLogin(OL.need!=='interactive');else if(d.act==='ollogin')olLogin(false);else if(d.go)go(d.go);else if(d.add)openForm(d.add,null);else if(d.edit){if(str(d.id).startsWith('ol:')){const it=OLEV().find(x=>x.id===d.id);if(it)openOl(it)}else{const it=(S[d.edit]||[]).find(x=>x.id===d.id);if(it)openForm(d.edit,it)}}
   else if(d.tog)toggleTodo(d.tog);else if(d.pin)togglePin(d.pin);
   else if(d.day){const el=document.querySelector(`[data-gh="${d.day}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});else openForm('events',null,d.day)}
   else if(d.f){S.tf=d.f;rTodo()}
@@ -749,8 +863,8 @@ $('#todoForm').addEventListener('submit',e=>{e.preventDefault();if(addTodo(val('
 $('#quickForm').addEventListener('submit',e=>{e.preventDefault();if(addTodo(val('quickText'),today())){$('#quickText').value='';toast('오늘 할 일에 넣었어요')}});
 addEventListener('hashchange',route);
 let lastMin=-1,lastDay=today();
-function tick(){const d=new Date();if(d.getMinutes()===lastMin)return;lastMin=d.getMinutes();fetchBrief(false);if(today()!==lastDay){lastDay=today();render();return}rHead();rScene();rSay()}
-setInterval(tick,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();fetchBrief(false)}});
+function tick(){const d=new Date();if(d.getMinutes()===lastMin)return;lastMin=d.getMinutes();fetchBrief(false);olSync(false);if(today()!==lastDay){lastDay=today();render();return}rHead();rScene();rSay()}
+setInterval(tick,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();fetchBrief(false);olSync(false)}});
 $('#importFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result);r.onerror=()=>toast('파일을 열지 못했어요');r.readAsText(f)});
 route();render();boot();
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
